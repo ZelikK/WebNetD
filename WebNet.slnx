@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="WebNet.vcxproj" Id="24e9b10a-3d57-43f2-af12-517cbf0d6452" />
+</Solution>
