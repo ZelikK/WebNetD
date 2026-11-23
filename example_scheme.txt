@@ -1,0 +1,33 @@
+# ============================================================
+# WebNet Topology Scheme Export (Sample Scheme)
+# Author / Signature: Kostya (Office Star Topology)
+# Exported at: 2026-11-23 18:30:00
+# Compatible with WebNet Simulator (wasm core)
+# ============================================================
+
+# --- 1. Reset network ---
+clear_network
+
+# --- 2. Create devices ---
+create_pc PC-1 00:00:03:07:0B:0D
+create_pc PC-2 00:00:06:0E:16:1A
+create_switch Switch-1 00:00:09:15:21:27
+create_router Router-1 00:00:0C:1C:2C:34
+create_server Server-1 00:00:0F:23:37:41 10.0.0.5 google.com
+
+# --- 3. Canvas coordinates (Visual Layout) ---
+# POS PC-1 200 220
+# POS PC-2 200 380
+# POS Switch-1 420 300
+# POS Router-1 650 300
+# POS Server-1 880 300
+
+# --- 4. Router interfaces ---
+set_router_ip Router-1 0 192.168.1.1 00:00:0C:1C:2C:35
+set_router_ip Router-1 1 10.0.0.1 00:00:0C:1C:2C:36
+
+# --- 5. Connect cables ---
+connect PC-1 0 Switch-1 0
+connect PC-2 0 Switch-1 1
+connect Switch-1 2 Router-1 0
+connect Router-1 1 Server-1 0

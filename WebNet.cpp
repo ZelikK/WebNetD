@@ -473,12 +473,22 @@ std::string jsRunCommand(std::string inputLine) {
             " NETWORK:\n"
             "   show_links    show_server    start_dhcp    clear_network\n"
             "   delete_device <name>\n"
+            " SCHEME SHARING (.TXT):\n"
+            "   export (click 'Exporting the schema')      import (click 'Import schema')\n"
             " HOST COMMANDS:\n"
             "   <host> show_ip    <host> show_arp\n"
             "   <host> ping <IP>  <host> trace <IP>  <host> dns <domain>\n"
             " SWITCH:  <switch> show_mac\n"
             " ROUTER:  <router> show_router  <router> block <IP>  <router> unblock <IP>\n"
             "========================================================================================\n";
+    }
+
+    // ---- export / import commands ----
+    if (cmd == "export") {
+        return "[OK] To export your topology scheme, click the 'Export schema' button in the toolbar.";
+    }
+    if (cmd == "import") {
+        return "[OK] To import a topology scheme from a .txt file, click the 'Import schema' button in the toolbar.";
     }
 
     // ---- create_pc ----
