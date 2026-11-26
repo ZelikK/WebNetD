@@ -249,47 +249,271 @@ std::string jsSendPing(std::string hostName, std::string targetIp) {
 }
 
 // ============================================================
-// TRACEROUTE — Windows tracert style + __SIMLOG__
+// TRACEROUTE — Dynamic multi-hop route traversal + __SIMLOG__
 // ============================================================
 std::string jsSendTraceroute(std::string hostName, std::string targetIp) {
     for (auto& pc : userHosts) {
         if (pc->getName() != hostName) continue;
 
-        std::streambuf* old = std::cout.rdbuf();
-        std::stringstream log;
-        std::cout.rdbuf(log.rdbuf());
-
-        pc->sendTraceroute(targetIp);
-
-        std::cout.rdbuf(old);
-        std::string simLog = log.str();
-        if (!simLog.empty()) logNetwork(simLog);
-
-        // Detect gateway from log
-        std::string gwIp;
-        size_t gwPos = simLog.find("Gateway: ");
-        if (gwPos != std::string::npos) {
-            gwIp = simLog.substr(gwPos + 9);
-            size_t end = gwIp.find_first_not_of("0123456789.");
-            if (end != std::string::npos) gwIp = gwIp.substr(0, end);
-        }
-
-        bool isRemote = !gwIp.empty() && gwIp != "0.0.0.0" &&
-                        simLog.find("different network") != std::string::npos;
-
+        std::stringstream simLog;
         std::stringstream user;
+
+        simLog << "[Traceroute from " << hostName << "] Tracing route to " << targetIp << "...\n";
         user << "\nTracing route to " << targetIp << " over a maximum of 30 hops:\n\n";
 
-        if (pc->getIpAddress() == targetIp) {
-            user << "  1    <1 ms    <1 ms    <1 ms  " << targetIp << "\n";
-        } else if (isRemote) {
-            user << "  1    <1 ms    <1 ms    <1 ms  " << gwIp     << "\n";
-            user << "  2    <1 ms    <1 ms    <1 ms  " << targetIp << "\n";
-        } else {
-            user << "  1    <1 ms    <1 ms    <1 ms  " << targetIp << "\n";
+        std::string srcIp = pc->getIpAddress();
+        simLog << "[" << hostName << "] Hop 1: " << srcIp << "\n";
+
+        if (srcIp == targetIp) {
+            user << "  1    <1 ms    <1 ms    <1 ms  " << targetIp << "\n\nTrace complete.\n";
+            return makeResponse(simLog.str(), user.str());
         }
+
+        auto sameSubnet = [](const std::string& a, const std::string& b) {
+            size_t d1 = a.find_last_of('.');
+            size_t d2 = b.find_last_of('.');
+            if (d1 == std::string::npos || d2 == std::string::npos) return false;
+            return a.substr(0, d1) == b.substr(0, d2);
+        };
+
+        auto findSwitchBetween = [](const std::string& n1, const std::string& n2) -> std::string {
+            for (auto& sw : userSwitches) {
+                bool has1 = false, has2 = false;
+                for (auto& c : networkCables) {
+                    if ((c.node1 == sw->getName() && c.node2 == n1) || (c.node2 == sw->getName() && c.node1 == n1)) has1 = true;
+                    if ((c.node1 == sw->getName() && c.node2 == n2) || (c.node2 == sw->getName() && c.node1 == n2)) has2 = true;
+                }
+                if (has1 && has2) return sw->getName();
+            }
+            return "";
+        };
+
+        // Determine destination node name if it's a known host or server
+        std::string targetNode = targetIp;
+        for (auto& h : userHosts) { if (h->getIpAddress() == targetIp) { targetNode = h->getName(); break; } }
+        for (auto& s : userServers) { if (s->getIpAddress() == targetIp) { targetNode = s->getName(); break; } }
+
+        if (sameSubnet(srcIp, targetIp)) {
+            std::string swName = findSwitchBetween(hostName, targetNode);
+            if (!swName.empty()) simLog << "[Switch " << swName << "] In transit\n";
+            simLog << "[" << targetNode << "] Direct local delivery\n";
+            user << "  1    <1 ms    <1 ms    <1 ms  " << targetIp << " [" << targetNode << "]\n";
+        } else {
+            std::string gwIp = pc->getGatewayIp();
+
+            // Find router with gateway IP or connected to this host
+            std::shared_ptr<Router> curRouter = nullptr;
+            if (!gwIp.empty() && gwIp != "0.0.0.0") {
+                for (auto& r : userRouters) {
+                    for (const auto& [port, iface] : r->getInterfaces()) {
+                        if (iface.ipAddress == gwIp) {
+                            curRouter = r;
+                            break;
+                        }
+                    }
+                    if (curRouter) break;
+                }
+            }
+
+            // Fallback: search for directly connected router or router reachable via switch
+            if (!curRouter) {
+                for (auto& c : networkCables) {
+                    std::string peer = "";
+                    if (c.node1 == hostName) peer = c.node2;
+                    else if (c.node2 == hostName) peer = c.node1;
+                    if (peer.empty()) continue;
+
+                    for (auto& r : userRouters) {
+                        if (r->getName() == peer) { curRouter = r; break; }
+                    }
+                    if (curRouter) break;
+
+                    for (auto& sw : userSwitches) {
+                        if (sw->getName() == peer) {
+                            for (auto& c2 : networkCables) {
+                                std::string p2 = (c2.node1 == peer) ? c2.node2 : ((c2.node2 == peer) ? c2.node1 : "");
+                                for (auto& r2 : userRouters) {
+                                    if (r2->getName() == p2) { curRouter = r2; break; }
+                                }
+                                if (curRouter) break;
+                            }
+                        }
+                        if (curRouter) break;
+                    }
+                    if (curRouter) break;
+                }
+
+                if (curRouter) {
+                    const auto& ifaces = curRouter->getInterfaces();
+                    for (const auto& [p, iface] : ifaces) {
+                        if (sameSubnet(iface.ipAddress, srcIp)) {
+                            gwIp = iface.ipAddress;
+                            break;
+                        }
+                    }
+                    if (gwIp.empty() && !ifaces.empty()) gwIp = ifaces.begin()->second.ipAddress;
+                }
+            }
+
+            if (!curRouter) {
+                user << "  1  Destination host unreachable (No default gateway or router found).\n";
+                simLog << "[" << hostName << "] Error: Default gateway not set.\n";
+                return makeResponse(simLog.str(), user.str());
+            }
+
+            // Switch between host and first router
+            std::string firstSw = findSwitchBetween(hostName, curRouter->getName());
+            if (!firstSw.empty()) simLog << "[Switch " << firstSw << "] In transit to " << curRouter->getName() << "\n";
+
+            int displayHop = 1;
+            std::set<std::string> visitedRouters;
+            std::string curIp = gwIp.empty() ? "Gateway" : gwIp;
+
+            while (curRouter && displayHop <= 30) {
+                std::string rName = curRouter->getName();
+                simLog << "[Router " << rName << "] Hop " << displayHop << ": " << curIp << "\n";
+                user << "  " << displayHop << "    <1 ms    <1 ms    <1 ms  " << curIp
+                     << " [" << rName << "]\n";
+                displayHop++;
+                visitedRouters.insert(rName);
+
+                // Check if packet destination is one of this router's own interfaces
+                bool isRouterIf = false;
+                for (const auto& [p, iface] : curRouter->getInterfaces()) {
+                    if (iface.ipAddress == targetIp) {
+                        isRouterIf = true;
+                        break;
+                    }
+                }
+                if (isRouterIf) break;
+
+                const Route* route = curRouter->findRoute(targetIp);
+                if (!route) {
+                    user << "  " << displayHop << "    *        *        *     Destination network unreachable.\n";
+                    simLog << "[Router " << rName << "] Destination network unreachable.\n";
+                    break;
+                }
+
+                if (!route->isStatic) {
+                    // Directly connected destination
+                    std::string endSw = findSwitchBetween(rName, targetNode);
+                    if (!endSw.empty()) simLog << "[Switch " << endSw << "] Delivery to " << targetNode << "\n";
+
+                    simLog << "[" << targetNode << "] Hop " << displayHop << ": " << targetIp << "\n";
+                    user << "  " << displayHop << "    <1 ms    <1 ms    <1 ms  " << targetIp
+                         << " [" << targetNode << "]\n";
+                    break;
+                }
+
+                // Static route: transit to next hop
+                std::string nextHop = route->nextHop;
+                std::shared_ptr<Router> nextRouter = nullptr;
+                std::string hopEgressIp = nextHop;
+
+                // 1) Match by configured interface IP
+                for (auto& r : userRouters) {
+                    if (visitedRouters.count(r->getName())) continue;
+                    for (const auto& [p, iface] : r->getInterfaces()) {
+                        if (iface.ipAddress == nextHop) {
+                            nextRouter = r;
+                            hopEgressIp = iface.ipAddress;
+                            break;
+                        }
+                    }
+                    if (nextRouter) break;
+                }
+
+                // 2) Match by subnet
+                if (!nextRouter) {
+                    for (auto& r : userRouters) {
+                        if (visitedRouters.count(r->getName())) continue;
+                        for (const auto& [p, iface] : r->getInterfaces()) {
+                            if (sameSubnet(iface.ipAddress, nextHop)) {
+                                nextRouter = r;
+                                hopEgressIp = iface.ipAddress;
+                                break;
+                            }
+                        }
+                        if (nextRouter) break;
+                    }
+                }
+
+                // 3) Match by physical cable on egress port or connected directly/via switch
+                if (!nextRouter) {
+                    int egressPort = route->port;
+                    for (auto& c : networkCables) {
+                        std::string peer = "";
+                        int peerPort = -1;
+                        if (c.node1 == rName && (egressPort < 0 || c.port1 == egressPort)) {
+                            peer = c.node2; peerPort = c.port2;
+                        } else if (c.node2 == rName && (egressPort < 0 || c.port2 == egressPort)) {
+                            peer = c.node1; peerPort = c.port1;
+                        }
+                        if (peer.empty()) continue;
+
+                        for (auto& r : userRouters) {
+                            if (r->getName() == peer && !visitedRouters.count(r->getName())) {
+                                nextRouter = r;
+                                const auto& ifaces = nextRouter->getInterfaces();
+                                if (ifaces.count(peerPort)) hopEgressIp = ifaces.at(peerPort).ipAddress;
+                                break;
+                            }
+                        }
+                        if (nextRouter) break;
+
+                        for (auto& sw : userSwitches) {
+                            if (sw->getName() == peer) {
+                                for (auto& c2 : networkCables) {
+                                    std::string p2 = (c2.node1 == peer && c2.node2 != rName) ? c2.node2 : ((c2.node2 == peer && c2.node1 != rName) ? c2.node1 : "");
+                                    int p2Port = (c2.node1 == peer) ? c2.port2 : c2.port1;
+                                    for (auto& r2 : userRouters) {
+                                        if (r2->getName() == p2 && !visitedRouters.count(r2->getName())) {
+                                            nextRouter = r2;
+                                            const auto& ifaces = nextRouter->getInterfaces();
+                                            if (ifaces.count(p2Port)) hopEgressIp = ifaces.at(p2Port).ipAddress;
+                                            break;
+                                        }
+                                    }
+                                    if (nextRouter) break;
+                                }
+                            }
+                            if (nextRouter) break;
+                        }
+                        if (nextRouter) break;
+                    }
+                }
+
+                // 4) Fallback: any other router that can route to targetIp
+                if (!nextRouter) {
+                    for (auto& r : userRouters) {
+                        if (!visitedRouters.count(r->getName()) && r->findRoute(targetIp)) {
+                            nextRouter = r;
+                            const auto& ifaces = nextRouter->getInterfaces();
+                            if (!ifaces.empty()) hopEgressIp = ifaces.begin()->second.ipAddress;
+                            break;
+                        }
+                    }
+                }
+
+                if (!nextRouter || visitedRouters.count(nextRouter->getName())) {
+                    user << "  " << displayHop << "    *        *        *     " << nextHop << " [Next-hop unreachable]\n";
+                    simLog << "[Router " << rName << "] Next-hop " << nextHop << " unreachable or loop detected.\n";
+                    break;
+                }
+
+                // Log switch between curRouter and nextRouter if any
+                std::string midSw = findSwitchBetween(rName, nextRouter->getName());
+                if (!midSw.empty()) simLog << "[Switch " << midSw << "] In transit to " << nextRouter->getName() << "\n";
+
+                curRouter = nextRouter;
+                curIp = hopEgressIp;
+            }
+        }
+
         user << "\nTrace complete.\n";
-        return makeResponse(simLog, user.str());
+        std::string sLog = simLog.str();
+        logNetwork(sLog);
+        return makeResponse(sLog, user.str());
     }
     return "[Error] Host '" + hostName + "' not found.";
 }
@@ -313,7 +537,7 @@ std::string jsHostDns(std::string hostName, std::string domain) {
 }
 
 // ============================================================
-// DHCP
+// DHCP (4-Step DORA Process)
 // ============================================================
 std::string jsStartDhcp() {
     std::streambuf* old = std::cout.rdbuf();
@@ -322,7 +546,7 @@ std::string jsStartDhcp() {
     if (userHosts.empty()) {
         std::cout << "No connected PCs for configuration.\n";
     } else {
-        std::cout << "--- Starting automatic IP address allocation ---\n";
+        std::cout << "--- Starting 4-Step DHCP (DORA: Discover, Offer, Request, ACK) Allocation ---\n";
         for (auto& pc : userHosts) pc->requestIP();
     }
     std::cout.rdbuf(old);
@@ -410,6 +634,57 @@ std::string jsRouterUnblockIp(std::string rName, std::string ip) {
     return "[Error] Router not found.";
 }
 
+std::string jsRouterAddRoute(std::string rName, std::string destNet, std::string mask, std::string nextHop, int port) {
+    for (auto& r : userRouters) {
+        if (r->getName() == rName) {
+            WITH_LOG(res, r->addStaticRoute(destNet, mask, nextHop, port);)
+            return res;
+        }
+    }
+    return "[Error] Router '" + rName + "' not found.";
+}
+
+std::string jsRouterDeleteRoute(std::string rName, std::string destNet) {
+    for (auto& r : userRouters) {
+        if (r->getName() == rName) {
+            WITH_LOG(res, bool ok = r->deleteStaticRoute(destNet);
+                     if (!ok) std::cout << "[Error] Route to " << destNet << " not found on " << rName << ".\n";)
+            return res;
+        }
+    }
+    return "[Error] Router '" + rName + "' not found.";
+}
+
+std::string jsRouterShowRoutes(std::string rName) {
+    for (auto& r : userRouters) {
+        if (r->getName() == rName) {
+            WITH_LOG(res, r->printRoutingTable();)
+            return res;
+        }
+    }
+    return "[Error] Router '" + rName + "' not found.";
+}
+
+std::string jsRouterGetRoutesJson(std::string rName) {
+    for (auto& r : userRouters) {
+        if (r->getName() == rName) {
+            return r->getRoutesJson();
+        }
+    }
+    return "[]";
+}
+
+std::string jsRouterDeleteInterface(std::string rName, int port) {
+    for (auto& r : userRouters) {
+        if (r->getName() == rName) {
+            WITH_LOG(res, bool ok = r->deleteInterface(port);
+                     if (!ok) std::cout << "[Error] Interface on port " << port << " not found on " << rName << ".\n";)
+            return res;
+        }
+    }
+    return "[Error] Router '" + rName + "' not found.";
+}
+
 // ============================================================
 // JSON helpers for canvas sync
 // ============================================================
@@ -467,7 +742,7 @@ std::string jsRunCommand(std::string inputLine) {
             " CREATE DEVICES:\n"
             "   create_pc <name> <MAC> [IP]        create_switch <name> <MAC>\n"
             "   create_router <name> <MAC>          create_server <name> <MAC> <IP> <domain>\n"
-            "   set_router_ip <router> <port> <IP> <port_MAC>\n"
+            "   set_router_ip <router> <port> <IP> [port_MAC]\n"
             " CONNECTIONS:\n"
             "   connect <D1> <P1> <D2> <P2>        disconnect <D1> <D2>\n"
             " NETWORK:\n"
@@ -479,7 +754,11 @@ std::string jsRunCommand(std::string inputLine) {
             "   <host> show_ip    <host> show_arp\n"
             "   <host> ping <IP>  <host> trace <IP>  <host> dns <domain>\n"
             " SWITCH:  <switch> show_mac\n"
-            " ROUTER:  <router> show_router  <router> block <IP>  <router> unblock <IP>\n"
+            " ROUTER:  <router> show_router  <router> show_routes\n"
+            "          <router> block <IP>   <router> unblock <IP>\n"
+            " STATIC ROUTING:\n"
+            "   add_route <router> <dest_net> <netmask> <next_hop> [port]\n"
+            "   del_route <router> <dest_net>        show_routes <router>\n"
             "========================================================================================\n";
     }
 
@@ -530,9 +809,26 @@ std::string jsRunCommand(std::string inputLine) {
     // ---- set_router_ip ----
     if (cmd == "set_router_ip") {
         std::string rtr, portS, ip, mac; ss >> rtr >> portS >> ip >> mac;
-        if (rtr.empty()||portS.empty()||ip.empty()||mac.empty())
-            return "[Error] Usage: set_router_ip <router> <port> <IP> <MAC>";
+        if (rtr.empty()||portS.empty()||ip.empty())
+            return "[Error] Usage: set_router_ip <router> <port> <IP> [MAC]";
         int port = std::stoi(portS);
+        if (mac.empty()) {
+            for (auto& r : userRouters) {
+                if (r->getName() == rtr) {
+                    std::string bMac = r->getMac();
+                    unsigned int m[6] = {0};
+                    if (sscanf(bMac.c_str(), "%x:%x:%x:%x:%x:%x", &m[0], &m[1], &m[2], &m[3], &m[4], &m[5]) == 6) {
+                        m[5] = (m[5] + port + 1) % 256;
+                        char buf[32];
+                        snprintf(buf, sizeof(buf), "%02X:%02X:%02X:%02X:%02X:%02X", m[0], m[1], m[2], m[3], m[4], m[5]);
+                        mac = buf;
+                    } else {
+                        mac = "00:50:56:00:00:01";
+                    }
+                    break;
+                }
+            }
+        }
         WITH_LOG(log,
             bool ok = false;
             for (auto& r : userRouters)
@@ -540,6 +836,14 @@ std::string jsRunCommand(std::string inputLine) {
             if (!ok) std::cout<<"[Error] Router '"<<rtr<<"' not found.\n";
         )
         return log;
+    }
+
+    // ---- del_router_ip / delete_router_ip ----
+    if (cmd == "del_router_ip" || cmd == "delete_router_ip") {
+        std::string rtr, portS; ss >> rtr >> portS;
+        if (rtr.empty() || portS.empty()) return "[Error] Usage: del_router_ip <router> <port>";
+        int port = std::stoi(portS);
+        return jsRouterDeleteInterface(rtr, port);
     }
 
     // ---- connect ----
@@ -564,6 +868,44 @@ std::string jsRunCommand(std::string inputLine) {
     // ---- show_links ----
     if (cmd == "show_links")  return jsShowLinks();
     if (cmd == "show_server") return jsShowServer();
+
+    // ---- add_route <router> <destNet> <maskOrCidr> <nextHop> [port] ----
+    if (cmd == "add_route") {
+        std::string rtr, dest, maskOrCidr, nextHop, portS;
+        ss >> rtr >> dest >> maskOrCidr >> nextHop >> portS;
+
+        if (nextHop.empty() && dest.find('/') != std::string::npos) {
+            size_t slash = dest.find('/');
+            std::string prefix = dest.substr(slash + 1);
+            dest = dest.substr(0, slash);
+            nextHop = maskOrCidr;
+            maskOrCidr = "/" + prefix;
+        }
+
+        if (rtr.empty() || dest.empty() || maskOrCidr.empty() || nextHop.empty()) {
+            return "[Error] Usage: add_route <router> <dest_net> <netmask> <next_hop> [port]\n"
+                   "       or: add_route <router> <dest_net/prefix> <next_hop> [port]";
+        }
+        int port = portS.empty() ? -1 : std::stoi(portS);
+        return jsRouterAddRoute(rtr, dest, maskOrCidr, nextHop, port);
+    }
+
+    // ---- del_route / delete_route <router> <destNet> ----
+    if (cmd == "del_route" || cmd == "delete_route") {
+        std::string rtr, dest;
+        ss >> rtr >> dest;
+        if (rtr.empty() || dest.empty()) {
+            return "[Error] Usage: del_route <router> <dest_net>";
+        }
+        return jsRouterDeleteRoute(rtr, dest);
+    }
+
+    // ---- show_routes <router> ----
+    if (cmd == "show_routes") {
+        std::string rtr; ss >> rtr;
+        if (rtr.empty()) return "[Error] Usage: show_routes <router>";
+        return jsRouterShowRoutes(rtr);
+    }
 
     // ---- start_dhcp ----
     if (cmd == "start_dhcp")  return jsStartDhcp();
@@ -603,9 +945,10 @@ std::string jsRunCommand(std::string inputLine) {
     for (auto& r : userRouters) {
         if (r->getName() != devName) continue;
         if (sub=="show_router"||sub=="show_ip") return jsRouterShowRouter(devName);
+        if (sub=="show_routes"||sub=="routing_table") return jsRouterShowRoutes(devName);
         if (sub=="block")   return param.empty()?"[Error] block <IP>":jsRouterBlockIp(devName,param);
         if (sub=="unblock") return param.empty()?"[Error] unblock <IP>":jsRouterUnblockIp(devName,param);
-        return "[Error] Router supports: show_router, block, unblock";
+        return "[Error] Router supports: show_router, show_routes, block, unblock";
     }
 
     return "[Error] Command or device '"+cmd+"' not recognized. Type 'help'.";
@@ -636,6 +979,11 @@ EMSCRIPTEN_BINDINGS(web_net_module) {
     function("routerShowRouter",&jsRouterShowRouter);
     function("routerBlockIp",  &jsRouterBlockIp);
     function("routerUnblockIp",&jsRouterUnblockIp);
+    function("routerDeleteInterface",&jsRouterDeleteInterface);
+    function("routerAddRoute", &jsRouterAddRoute);
+    function("routerDeleteRoute",&jsRouterDeleteRoute);
+    function("routerShowRoutes",&jsRouterShowRoutes);
+    function("routerGetRoutesJson",&jsRouterGetRoutesJson);
     function("getTopologyJson",&jsGetTopologyJson);
     function("getDevicesJson", &jsGetDevicesJson);
     function("runCommand",     &jsRunCommand);

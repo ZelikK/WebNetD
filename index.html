@@ -5,679 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>WebNet — Network Simulator</title>
-  <style>
-    *,
-    *::before,
-    *::after {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box
-    }
-
-    html,
-    body {
-      height: 100%;
-      overflow: hidden;
-      user-select: none
-    }
-
-    body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      font-size: 12px;
-      background: #1e2530;
-      color: #ccc;
-      display: flex;
-      flex-direction: column
-    }
-
-    /* ── MENUBAR ─────────────────────────────────────────────── */
-    .menubar {
-      display: flex;
-      align-items: center;
-      background: #2d3340;
-      border-bottom: 1px solid #111;
-      height: 26px;
-      padding: 0 6px;
-      gap: 2px;
-      flex-shrink: 0
-    }
-
-    .menubar .mi {
-      padding: 3px 10px;
-      cursor: pointer;
-      border-radius: 2px;
-      font-size: 12px;
-      color: #bbb
-    }
-
-    .menubar .mi:hover {
-      background: #454d5e;
-      color: #fff
-    }
-
-    .menubar .logo {
-      color: #4cb8f0;
-      font-weight: 700;
-      font-size: 13px;
-      margin-right: 8px
-    }
-
-    .menubar .right {
-      margin-left: auto;
-      font-size: 11px;
-      color: #666
-    }
-
-    /* ── TOOLBAR ─────────────────────────────────────────────── */
-    .toolbar {
-      display: flex;
-      align-items: center;
-      background: #363d4d;
-      border-bottom: 1px solid #111;
-      height: 38px;
-      padding: 0 8px;
-      gap: 4px;
-      flex-shrink: 0
-    }
-
-    .tb-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      height: 30px;
-      padding: 0 10px;
-      background: #454d5e;
-      border: 1px solid #555;
-      border-radius: 3px;
-      cursor: pointer;
-      font-size: 12px;
-      color: #ccc;
-      white-space: nowrap
-    }
-
-    .tb-btn:hover {
-      background: #556070;
-      color: #fff
-    }
-
-    .tb-btn.active {
-      background: #0070a8;
-      border-color: #00a0d8;
-      color: #fff
-    }
-
-    .tb-btn svg {
-      width: 14px;
-      height: 14px;
-      fill: currentColor
-    }
-
-    .tb-sep {
-      width: 1px;
-      height: 24px;
-      background: #444;
-      margin: 0 4px
-    }
-
-    .tb-label {
-      font-size: 11px;
-      color: #888;
-      padding: 0 4px
-    }
-
-    .tb-info {
-      font-size: 11px;
-      color: #888
-    }
-
-    /* ── MAIN AREA ───────────────────────────────────────────── */
-    .main-area {
-      display: flex;
-      flex: 1;
-      overflow: hidden
-    }
-
-    /* ── LEFT PANEL ──────────────────────────────────────────── */
-    .left-panel {
-      width: 190px;
-      min-width: 190px;
-      background: #2d3340;
-      border-right: 1px solid #111;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden
-    }
-
-    .panel-hdr {
-      background: #363d4d;
-      padding: 5px 10px;
-      font-size: 11px;
-      font-weight: 600;
-      color: #8ab4f8;
-      text-transform: uppercase;
-      letter-spacing: .5px;
-      border-bottom: 1px solid #111
-    }
-
-    .panel-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 6px
-    }
-
-    .panel-body::-webkit-scrollbar {
-      width: 5px
-    }
-
-    .panel-body::-webkit-scrollbar-track {
-      background: #2d3340
-    }
-
-    .panel-body::-webkit-scrollbar-thumb {
-      background: #555;
-      border-radius: 3px
-    }
-
-    .cat-hdr {
-      font-size: 10px;
-      font-weight: 600;
-      color: #7090c8;
-      padding: 6px 4px 3px;
-      text-transform: uppercase;
-      letter-spacing: .4px
-    }
-
-    .dev-tile {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 8px;
-      border-radius: 3px;
-      cursor: pointer;
-      margin-bottom: 2px;
-      border: 1px solid transparent
-    }
-
-    .dev-tile:hover {
-      background: #3c4558;
-      border-color: #455068
-    }
-
-    .dev-tile.placing {
-      background: #1a4060;
-      border-color: #0090c9;
-      animation: pulse .8s infinite
-    }
-
-    @keyframes pulse {
-
-      0%,
-      100% {
-        opacity: 1
-      }
-
-      50% {
-        opacity: .7
-      }
-    }
-
-    .dev-icon-box {
-      width: 32px;
-      height: 32px;
-      border-radius: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0
-    }
-
-    .dev-name {
-      font-size: 11px;
-      color: #ccc
-    }
-
-    .dev-sub {
-      font-size: 10px;
-      color: #777
-    }
-
-    /* ── CANVAS AREA ─────────────────────────────────────────── */
-    .canvas-wrap {
-      flex: 1;
-      overflow: hidden;
-      position: relative;
-      background: #1a2035
-    }
-
-    #networkCanvas {
-      width: 100%;
-      height: 100%;
-      cursor: default;
-      display: block
-    }
-
-    .canvas-cursor-cable #networkCanvas {
-      cursor: crosshair
-    }
-
-    .canvas-cursor-delete #networkCanvas {
-      cursor: not-allowed
-    }
-
-    /* ── RIGHT PANEL ─────────────────────────────────────────── */
-    .right-panel {
-      width: 240px;
-      min-width: 240px;
-      background: #2d3340;
-      border-left: 1px solid #111;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden
-    }
-
-    .right-panel .panel-body {
-      padding: 8px
-    }
-
-    .sec-title {
-      font-size: 10px;
-      font-weight: 600;
-      color: #7090c8;
-      text-transform: uppercase;
-      letter-spacing: .4px;
-      margin: 10px 0 5px;
-      padding-bottom: 4px;
-      border-bottom: 1px solid #3a4050
-    }
-
-    .insp-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 3px 0;
-      font-size: 11px;
-      border-bottom: 1px solid #333
-    }
-
-    .insp-row span:first-child {
-      color: #888
-    }
-
-    .insp-row span:last-child {
-      color: #ddd;
-      word-break: break-all;
-      text-align: right;
-      max-width: 160px
-    }
-
-    .form-group {
-      margin-bottom: 6px
-    }
-
-    .form-group label {
-      display: block;
-      font-size: 10px;
-      color: #888;
-      margin-bottom: 2px
-    }
-
-    .form-group input,
-    .form-group select {
-      width: 100%;
-      padding: 4px 7px;
-      background: #3c4558;
-      border: 1px solid #4a556a;
-      border-radius: 3px;
-      color: #ddd;
-      font-size: 11px;
-      outline: none;
-      user-select: text
-    }
-
-    .form-group input:focus,
-    .form-group select:focus {
-      border-color: #0090c9
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 4px 10px;
-      font-size: 11px;
-      font-weight: 600;
-      border: 1px solid #4a556a;
-      border-radius: 3px;
-      cursor: pointer;
-      background: #454d5e;
-      color: #ddd;
-      user-select: none;
-      gap: 4px
-    }
-
-    .btn:hover {
-      background: #556070
-    }
-
-    .btn-primary {
-      background: #005080;
-      border-color: #0090c9;
-      color: #fff
-    }
-
-    .btn-primary:hover {
-      background: #0070a8
-    }
-
-    .btn-danger {
-      background: #6a2020;
-      border-color: #903030;
-      color: #fff
-    }
-
-    .btn-danger:hover {
-      background: #803030
-    }
-
-    .btn-success {
-      background: #1a4a1a;
-      border-color: #2a7a2a;
-      color: #fff
-    }
-
-    .btn-success:hover {
-      background: #2a5a2a
-    }
-
-    .btn-block {
-      width: 100%;
-      margin-bottom: 4px
-    }
-
-    .btn-row {
-      display: flex;
-      gap: 4px;
-      margin-bottom: 4px
-    }
-
-    .btn-row .btn {
-      flex: 1
-    }
-
-    .badge {
-      padding: 1px 6px;
-      border-radius: 2px;
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase
-    }
-
-    .badge-pc {
-      background: #1a4a7a;
-      color: #60b4ff
-    }
-
-    .badge-switch {
-      background: #0a4a2a;
-      color: #40c060
-    }
-
-    .badge-router {
-      background: #5a3010;
-      color: #e08040
-    }
-
-    .badge-server {
-      background: #3a1058;
-      color: #c060ff
-    }
-
-    /* ── RESIZE HANDLE ───────────────────────────────────────── */
-    .resize-handle {
-      height: 4px;
-      background: #0070a8;
-      cursor: ns-resize;
-      flex-shrink: 0
-    }
-
-    .resize-handle:hover {
-      background: #00a0d8
-    }
-
-    /* ── BOTTOM PANEL (CLI) ──────────────────────────────────── */
-    .bottom-panel {
-      height: 200px;
-      min-height: 60px;
-      background: #121820;
-      border-top: 2px solid #0070a8;
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0
-    }
-
-    .btabs {
-      display: flex;
-      background: #1e2530;
-      border-bottom: 1px solid #111
-    }
-
-    .btab {
-      padding: 4px 14px;
-      font-size: 11px;
-      color: #777;
-      cursor: pointer;
-      border-right: 1px solid #222
-    }
-
-    .btab:hover {
-      color: #ccc
-    }
-
-    .btab.active {
-      color: #4ec9b0;
-      background: #121820
-    }
-
-    .console-out {
-      flex: 1;
-      overflow-y: auto;
-      padding: 5px 10px;
-      font-family: 'Consolas', 'Courier New', monospace;
-      font-size: 12px;
-      color: #4ec9b0;
-      white-space: pre-wrap;
-      line-height: 1.6
-    }
-
-    .console-out::-webkit-scrollbar {
-      width: 5px
-    }
-
-    .console-out::-webkit-scrollbar-track {
-      background: #121820
-    }
-
-    .console-out::-webkit-scrollbar-thumb {
-      background: #333;
-      border-radius: 3px
-    }
-
-    .console-row {
-      display: flex;
-      align-items: center;
-      border-top: 1px solid #252f3d;
-      background: #0e1420;
-      padding: 0 8px
-    }
-
-    .console-prompt {
-      color: #569cd6;
-      font-family: 'Consolas', 'Courier New', monospace;
-      font-size: 12px;
-      margin-right: 6px;
-      flex-shrink: 0;
-      user-select: none
-    }
-
-    .console-row input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      outline: none;
-      color: #d4d4d4;
-      font-family: 'Consolas', 'Courier New', monospace;
-      font-size: 12px;
-      padding: 6px 0;
-      user-select: text
-    }
-
-    /* ── STATUS BAR ──────────────────────────────────────────── */
-    .statusbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #007acc;
-      padding: 0 10px;
-      height: 20px;
-      flex-shrink: 0
-    }
-
-    .statusbar span {
-      font-size: 11px;
-      color: #fff
-    }
-
-    /* ── CONTEXT MENU ────────────────────────────────────────── */
-    #ctxMenu {
-      position: fixed;
-      background: #2d3340;
-      border: 1px solid #4a556a;
-      border-radius: 4px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, .6);
-      display: none;
-      z-index: 1000;
-      min-width: 180px
-    }
-
-    .ctx-item {
-      padding: 6px 14px;
-      font-size: 12px;
-      color: #ccc;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 8px
-    }
-
-    .ctx-item:hover {
-      background: #3c4558;
-      color: #fff
-    }
-
-    .ctx-sep {
-      height: 1px;
-      background: #3a4050;
-      margin: 2px 0
-    }
-
-    .ctx-header {
-      padding: 5px 14px;
-      font-size: 11px;
-      color: #7090c8;
-      font-weight: 600;
-      border-bottom: 1px solid #3a4050;
-      cursor: default
-    }
-
-    /* ── MODALS ──────────────────────────────────────────────── */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, .6);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 900
-    }
-
-    .modal-overlay.open {
-      display: flex
-    }
-
-    .modal-box {
-      background: #2d3340;
-      border: 1px solid #4a556a;
-      border-radius: 6px;
-      padding: 20px;
-      min-width: 320px;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, .8)
-    }
-
-    .modal-title {
-      font-size: 14px;
-      font-weight: 600;
-      color: #ddd;
-      margin-bottom: 14px
-    }
-
-    .modal-footer {
-      display: flex;
-      gap: 8px;
-      justify-content: flex-end;
-      margin-top: 14px
-    }
-
-    /* ── SVG device styles ───────────────────────────────────── */
-    .device-node {
-      cursor: pointer
-    }
-
-    .device-label {
-      font-size: 11px;
-      fill: #ddd;
-      font-family: 'Segoe UI', sans-serif;
-      dominant-baseline: auto
-    }
-
-    .device-ip {
-      font-size: 10px;
-      fill: #7090c8;
-      font-family: 'Segoe UI', sans-serif;
-      dominant-baseline: auto
-    }
-
-    .sel-ring {
-      fill: none;
-      stroke: #00a0d8;
-      stroke-width: 2;
-      stroke-dasharray: 5, 3;
-      display: none
-    }
-
-    .network-link {
-      stroke: #2a7a4a;
-      stroke-width: 2;
-      cursor: pointer
-    }
-
-    .network-link:hover {
-      stroke: #4aaa6a;
-      stroke-width: 3
-    }
-
-    .network-link.selected {
-      stroke: #00a0d8;
-      stroke-width: 3
-    }
-
-    .cable-preview {
-      stroke: #aaa;
-      stroke-width: 1.5;
-      stroke-dasharray: 6, 3;
-      pointer-events: none
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css">
 </head>
 
 <body>
@@ -685,12 +13,7 @@
   <!-- MENUBAR -->
   <div class="menubar">
     <span class="logo">WebNet</span>
-    <span class="mi" onclick="cliExec('help')">Help</span>
-    <span class="mi" onclick="cliExec('show_links')">Show Links</span>
-    <span class="mi" onclick="cliExec('show_server')">Servers</span>
-    <span class="mi" onclick="cliExec('start_dhcp')">Start DHCP</span>
-    <span class="mi" onclick="openExportModal()" title="Export to .txt">Export Scheme</span>
-    <span class="mi" onclick="openImportModal()" title="Import from .txt or text">Import Scheme</span>
+    <span class="mi" onclick="openHelpModal()" title="Project Overview & User Guide">📖 Help</span>
     <span class="right" id="timeDisplay"></span>
   </div>
 
@@ -712,8 +35,12 @@
     <button class="tb-btn btn-primary" onclick="cliExec('start_dhcp')" title="Start DHCP for all hosts">⚡ DHCP</button>
     <button class="tb-btn btn-danger" onclick="doClearAll()" title="Clear network">✕ Clear</button>
     <div class="tb-sep"></div>
-    <button class="tb-btn" onclick="openExportModal()" title="Export to .txt ">📤 Export</button>
-    <button class="tb-btn" onclick="openImportModal()" title="Import .txt ot text">📥Import</button>
+    <button class="tb-btn" onclick="openExportModal()" title="Export to .txt">📤 Export</button>
+    <button class="tb-btn" onclick="openImportModal()" title="Import from .txt or text">📥 Import</button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" onclick="cliExec('show_links')" title="Show connection map in console">🔗 Links</button>
+    <button class="tb-btn" onclick="cliExec('show_server')" title="Show active DNS servers in console">🌐
+      Servers</button>
     <div class="tb-sep"></div>
     <button class="tb-btn" onclick="downloadLog('actions')" title="Download Actions Log">📄 Actions Log</button>
     <button class="tb-btn" onclick="downloadLog('network')" title="Download Network Log">📄 Network Log</button>
@@ -943,7 +270,7 @@
   <!-- EXPORT SCHEME DIALOG -->
   <div class="modal-overlay" id="exportModal">
     <div class="modal-box" style="min-width:440px; max-width:540px;">
-      <div class="modal-title">📤 Export</div>
+      <div class="modal-title">📤 Export Scheme</div>
       <div style="font-size:11px;color:#888;margin-bottom:12px">
         Save the current network topology as a text file (.txt) containing commands that can be sent to other users.
       </div>
@@ -996,7 +323,8 @@
 
       <div style="display:flex; align-items:center; gap:6px; margin:8px 0;">
         <input type="checkbox" id="importClearCheck" checked style="cursor:pointer">
-        <label for="importClearCheck" style="font-size:11px; color:#ccc; cursor:pointer;">Clear current scheme before import</label>
+        <label for="importClearCheck" style="font-size:11px; color:#ccc; cursor:pointer;">Clear current scheme before
+          import</label>
       </div>
 
       <div id="importErrorBox"
@@ -1006,6 +334,39 @@
       <div class="modal-footer">
         <button class="btn" onclick="closeImportModal()">Cancel</button>
         <button class="btn btn-primary" onclick="confirmImport()">🚀 Load Scheme</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HELP & GUIDE DIALOG (BILINGUAL: EN / UA) -->
+  <div class="modal-overlay" id="helpModal">
+    <div class="modal-box"
+      style="min-width:660px; max-width:800px; max-height:85vh; display:flex; flex-direction:column; padding:0; overflow:hidden;">
+      <div
+        style="display:flex; justify-content:space-between; align-items:center; padding:14px 20px; background:#222836; border-bottom:1px solid #3a455a;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:18px;">📖</span>
+          <span class="modal-title" id="helpModalTitle" style="margin:0; font-size:14px; color:#fff;">WebNet — Project
+            Overview & User Guide</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <!-- Language Switcher -->
+          <div style="display:flex; background:#161c26; border:1px solid #4a556a; border-radius:4px; padding:2px;">
+            <button id="helpLangEn" onclick="setHelpLanguage('en')"
+              style="border:none; background:#007acc; color:#fff; font-size:11px; font-weight:700; padding:4px 10px; border-radius:3px; cursor:pointer;">EN</button>
+            <button id="helpLangUa" onclick="setHelpLanguage('ua')"
+              style="border:none; background:transparent; color:#888; font-size:11px; font-weight:700; padding:4px 10px; border-radius:3px; cursor:pointer;">UA</button>
+          </div>
+          <button class="btn" onclick="closeHelpModal()"
+            style="padding:2px 8px; font-size:14px; line-height:1; min-width:auto;">✕</button>
+        </div>
+      </div>
+      <div id="helpModalBody"
+        style="flex:1; overflow-y:auto; padding:22px 24px; font-size:12px; line-height:1.65; color:#ccc;">
+        <!-- Injected via setHelpLanguage -->
+      </div>
+      <div class="modal-footer" style="padding:10px 20px; background:#222836; border-top:1px solid #3a455a; margin:0;">
+        <button class="btn btn-primary" onclick="closeHelpModal()" id="helpCloseBtn">Close</button>
       </div>
     </div>
   </div>
@@ -1076,8 +437,45 @@
 
     // Packet animation colors
     const PKT_COLOR = {
-      dhcp: '#2196F3', arp: '#FFC107', icmp: '#4CAF50',
-      dns: '#9C27B0', blocked: '#F44336', traceroute: '#00BCD4', default: '#FFFFFF'
+      dhcp_discover: '#2196F3', // Blue (Step 1: Discover)
+      dhcp_offer: '#00BCD4', // Cyan (Step 2: Offer)
+      dhcp_request: '#FF9800', // Orange (Step 3: Request)
+      dhcp_ack: '#4CAF50', // Emerald Green (Step 4: ACK)
+      dhcp: '#2196F3',
+      arp: '#FFC107', // Amber/Yellow
+      icmp: '#4CAF50', // Green
+      dns: '#9C27B0', // Purple
+      blocked: '#F44336', // Red
+      traceroute: '#00BCD4', // Teal/Cyan
+      default: '#FFFFFF'
+    };
+
+    const PKT_BADGE = {
+      dhcp_discover: 'D',
+      dhcp_offer: 'O',
+      dhcp_request: 'R',
+      dhcp_ack: 'A',
+      dhcp: 'D',
+      arp: 'A',
+      icmp: 'P',
+      dns: 'Q',
+      blocked: '✕',
+      traceroute: 'T',
+      default: '●'
+    };
+
+    const PKT_LABEL = {
+      dhcp_discover: 'DHCP DISCOVER (1/4)',
+      dhcp_offer: 'DHCP OFFER (2/4)',
+      dhcp_request: 'DHCP REQUEST (3/4)',
+      dhcp_ack: 'DHCP ACK (4/4)',
+      dhcp: 'DHCP',
+      arp: 'ARP',
+      icmp: 'PING (ICMP)',
+      dns: 'DNS QUERY',
+      blocked: 'BLOCKED',
+      traceroute: 'TRACEROUTE',
+      default: 'PACKET'
     };
 
     // SVG icon HTML per device type
@@ -1552,13 +950,74 @@
         h += `<div class="sec-title">Status</div>
     <button class="btn btn-block" onclick="qa('${name}','show_mac')">Show MAC Table</button>`;
       } else if (d.type === 'router') {
+        const ifaces = getRouterInterfaces(name);
+        let nextSuggestedPort = 0;
+        while (ifaces.some(i => i.port === nextSuggestedPort)) nextSuggestedPort++;
+        const nextSuggestedIp = `192.168.${nextSuggestedPort + 1}.254`;
+        const autoPortMac = generateRouterPortMac(name, nextSuggestedPort);
+
         h += `<div class="sec-title">Status</div>
-    <button class="btn btn-block" onclick="qa('${name}','show_router')">Show Interfaces</button>
-    <div class="sec-title">Configure Interface</div>
-    <div class="form-group"><label>Port</label><input type="number" id="qi-port" value="1" min="0" style="user-select:text"></div>
-    <div class="form-group"><label>IP</label><input type="text" id="qi-rip" placeholder="192.168.1.254" style="user-select:text"></div>
-    <div class="form-group"><label>Port MAC</label><input type="text" id="qi-rmac" placeholder="00:11:22:33:44:55" style="user-select:text"></div>
-    <button class="btn btn-primary btn-block" onclick="qSetRouterIp('${name}')">Set Interface</button>
+    <div class="btn-row">
+      <button class="btn" onclick="qa('${name}','show_router')">Interfaces</button>
+      <button class="btn" onclick="qa('${name}','show_routes')">Routes</button>
+    </div>
+
+    <div class="sec-title">Subnets & Interfaces</div>`;
+
+        if (ifaces.length) {
+          h += `<div style="max-height:95px; overflow-y:auto; margin-bottom:6px; background:#1b222d; border:1px solid #374457; border-radius:3px; padding:4px;">`;
+          ifaces.forEach((ifc) => {
+            const baseNet = ifc.ip.includes('.') ? (ifc.ip.substring(0, ifc.ip.lastIndexOf('.') + 1) + '0') : ifc.ip;
+            h += `<div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; padding:3px 0; border-bottom:1px solid #283243;">
+              <span title="Port ${ifc.port}: ${ifc.ip} (${baseNet}/24) MAC: ${ifc.mac}">
+                <b>Port ${ifc.port}:</b> <span style="color:#4cb8f0">${ifc.ip}</span> <span style="color:#789">(${baseNet}/24)</span>
+              </span>
+              <span onclick="qDelRouterIp('${name}', ${ifc.port})" style="cursor:pointer; color:#f87171; font-weight:bold; padding:0 4px;" title="Delete interface">✕</span>
+            </div>`;
+          });
+          h += `</div>`;
+
+          if (ifaces.length >= 2) {
+            h += `<div style="background:#142c1f; border-left:3px solid #4CAF50; padding:4px 6px; font-size:10px; color:#85e89d; margin-bottom:6px;">
+              ⚡ <b>Inter-Subnet Routing:</b> Active (${ifaces.length} subnets routed automatically)
+            </div>`;
+          }
+        } else {
+          h += `<p style="color:#889; font-size:10px; margin-bottom:6px;">No subnets configured on this router yet.</p>`;
+        }
+
+        h += `<div class="sec-title">Configure Interface / Add Subnet</div>
+    <div class="form-group"><label>Port</label><input type="number" id="qi-port" value="${nextSuggestedPort}" min="0" style="user-select:text" oninput="onRouterPortChange('${name}')"></div>
+    <div class="form-group"><label>Subnet Gateway IP</label><input type="text" id="qi-rip" value="${nextSuggestedIp}" placeholder="${nextSuggestedIp}" style="user-select:text"></div>
+    <div class="form-group">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">
+        <label style="margin:0">Port MAC</label>
+        <span onclick="onRefreshRouterMac('${name}')" style="cursor:pointer;color:#4cb8f0;font-size:10px" title="Generate new MAC for this port">⚡ Auto-Generate</span>
+      </div>
+      <input type="text" id="qi-rmac" value="${autoPortMac}" placeholder="00:11:22:33:44:55" style="user-select:text">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="qSetRouterIp('${name}')">Set / Add Interface</button>
+
+    <div class="sec-title">Static Routes</div>`;
+
+        const routes = (cs.routerRoutes && cs.routerRoutes[name]) ? cs.routerRoutes[name] : [];
+        if (routes.length) {
+          h += `<div style="max-height:85px; overflow-y:auto; margin-bottom:6px; background:#1b222d; border:1px solid #374457; border-radius:3px; padding:4px;">`;
+          routes.forEach((r) => {
+            h += `<div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; padding:2px 0; border-bottom:1px solid #283243;">
+              <span title="${r.dest}/${r.mask} via ${r.nextHop}"><b>${r.dest}</b> → ${r.nextHop}</span>
+              <span onclick="qDelRoute('${name}','${r.dest}')" style="cursor:pointer; color:#f87171; font-weight:bold; padding:0 4px;" title="Delete route">✕</span>
+            </div>`;
+          });
+          h += `</div>`;
+        }
+
+        h += `
+    <div class="form-group"><label>Destination Network</label><input type="text" id="qi-rt-dest" placeholder="192.168.2.0" style="user-select:text"></div>
+    <div class="form-group"><label>Netmask</label><input type="text" id="qi-rt-mask" placeholder="255.255.255.0" value="255.255.255.0" style="user-select:text"></div>
+    <div class="form-group"><label>Next-Hop Gateway</label><input type="text" id="qi-rt-gw" placeholder="10.0.0.2" style="user-select:text"></div>
+    <button class="btn btn-block" style="background:#164263; border-color:#2a7aa8; color:#fff; margin-bottom:6px;" onclick="qAddRoute('${name}')">Add Static Route</button>
+
     <div class="sec-title">Firewall</div>
     <div class="form-group"><input type="text" id="qi-fwip" placeholder="IP to block/unblock" style="user-select:text"></div>
     <div class="btn-row">
@@ -1575,6 +1034,25 @@
       document.getElementById('inspectorBody').innerHTML = h;
     }
 
+    function onRouterPortChange(routerName) {
+      const port = document.getElementById('qi-port')?.value;
+      const macEl = document.getElementById('qi-rmac');
+      if (macEl && (!macEl.value || macEl.dataset.isAuto !== 'false')) {
+        macEl.value = generateRouterPortMac(routerName, port);
+        macEl.dataset.isAuto = 'true';
+      }
+    }
+
+    function onRefreshRouterMac(routerName) {
+      const port = document.getElementById('qi-port')?.value;
+      const macEl = document.getElementById('qi-rmac');
+      if (macEl) {
+        macEl.value = generateRouterPortMac(routerName, port);
+        macEl.dataset.isAuto = 'true';
+        appendConsole('[Auto-MAC] Generated router port MAC: ' + macEl.value);
+      }
+    }
+
     // Quick inspector actions
     function qa(name, cmd) {
       const r = Module.runCommand(`${name} ${cmd}`);
@@ -1589,8 +1067,13 @@
     function qSetRouterIp(name) {
       const port = document.getElementById('qi-port')?.value.trim();
       const ip = document.getElementById('qi-rip')?.value.trim();
-      const mac = document.getElementById('qi-rmac')?.value.trim();
-      if (!port || !ip || !mac) { appendConsole('[Error] All fields required.'); return; }
+      let mac = document.getElementById('qi-rmac')?.value.trim();
+      if (!port || !ip) { appendConsole('[Error] Port and IP required.'); return; }
+      if (!mac) {
+        mac = generateRouterPortMac(name, port);
+        const macEl = document.getElementById('qi-rmac');
+        if (macEl) macEl.value = mac;
+      }
       const r = Module.runCommand(`set_router_ip ${name} ${port} ${ip} ${mac}`);
       appendConsole(r);
       if (!r.includes('[Error]')) {
@@ -1598,6 +1081,17 @@
         if (!cs.routerInterfaces[name]) cs.routerInterfaces[name] = [];
         cs.routerInterfaces[name] = cs.routerInterfaces[name].filter(i => i.port !== +port);
         cs.routerInterfaces[name].push({ port: +port, ip, mac });
+        updateInspector(name);
+      }
+    }
+    function qDelRouterIp(name, port) {
+      const r = Module.runCommand(`del_router_ip ${name} ${port}`);
+      appendConsole(r);
+      if (!r.includes('[Error]')) {
+        if (cs.routerInterfaces && cs.routerInterfaces[name]) {
+          cs.routerInterfaces[name] = cs.routerInterfaces[name].filter(i => i.port !== +port);
+        }
+        updateInspector(name);
       }
     }
     function qFw(name, action) {
@@ -1613,6 +1107,33 @@
         } else if (action === 'unblock') {
           cs.routerBlocked[name] = cs.routerBlocked[name].filter(x => x !== ip);
         }
+      }
+    }
+
+    function qAddRoute(name) {
+      const dest = document.getElementById('qi-rt-dest')?.value.trim();
+      const mask = document.getElementById('qi-rt-mask')?.value.trim() || '255.255.255.0';
+      const gw = document.getElementById('qi-rt-gw')?.value.trim();
+      if (!dest || !gw) { appendConsole('[Error] Destination network and Next-Hop Gateway are required.'); return; }
+      const r = Module.runCommand(`add_route ${name} ${dest} ${mask} ${gw}`);
+      appendConsole(r);
+      if (!r.includes('[Error]')) {
+        if (!cs.routerRoutes) cs.routerRoutes = {};
+        if (!cs.routerRoutes[name]) cs.routerRoutes[name] = [];
+        cs.routerRoutes[name] = cs.routerRoutes[name].filter(x => x.dest !== dest);
+        cs.routerRoutes[name].push({ dest, mask, nextHop: gw });
+        updateInspector(name);
+      }
+    }
+
+    function qDelRoute(name, destNet) {
+      const r = Module.runCommand(`del_route ${name} ${destNet}`);
+      appendConsole(r);
+      if (!r.includes('[Error]')) {
+        if (cs.routerRoutes && cs.routerRoutes[name]) {
+          cs.routerRoutes[name] = cs.routerRoutes[name].filter(x => x.dest !== destNet);
+        }
+        updateInspector(name);
       }
     }
 
@@ -1652,6 +1173,21 @@
     // ================================================================
     // EXPORT & IMPORT TOPOLOGY SCHEMES (.txt)
     // ================================================================
+
+    function generateRouterPortMac(routerName, portNum) {
+      const d = cs.devices[routerName];
+      const port = parseInt(portNum, 10) || 0;
+      if (d && d.mac && d.mac.includes(':')) {
+        const parts = d.mac.split(':');
+        if (parts.length === 6) {
+          const lastByte = (parseInt(parts[5], 16) + port + 1) % 256;
+          const fifthByte = (parseInt(parts[4], 16) + Math.floor((parseInt(parts[5], 16) + port + 1) / 256)) % 256;
+          const h = n => n.toString(16).padStart(2, '0').toUpperCase();
+          return `${parts[0]}:${parts[1]}:${parts[2]}:${parts[3]}:${h(fifthByte)}:${h(lastByte)}`;
+        }
+      }
+      return autoMac();
+    }
 
     function getDefaultExportFilename() {
       const d = new Date();
@@ -1747,7 +1283,17 @@
       }
       script += `\n`;
 
-      script += `# --- 6. Firewall rules & configuration ---\n`;
+      script += `# --- 6. Static routes ---\n`;
+      if (cs.routerRoutes) {
+        for (const [rtr, routes] of Object.entries(cs.routerRoutes)) {
+          for (const r of routes) {
+            script += `add_route ${rtr} ${r.dest} ${r.mask} ${r.nextHop}\n`;
+          }
+        }
+      }
+      script += `\n`;
+
+      script += `# --- 7. Firewall rules & configuration ---\n`;
       if (cs.routerBlocked) {
         for (const [rtr, ips] of Object.entries(cs.routerBlocked)) {
           for (const ip of ips) {
@@ -1757,6 +1303,232 @@
       }
 
       return script;
+    }
+
+    // ================================================================
+    // HELP & USER GUIDE (BILINGUAL: ENGLISH / UKRAINIAN)
+    // ================================================================
+    const helpContentEn = `
+      <div style="margin-bottom:18px;">
+        <h3 style="color:#60b4ff; font-size:15px; margin:0 0 8px 0; display:flex; align-items:center; gap:6px;">
+          <span>🌐</span> About WebNet
+        </h3>
+        <p style="margin:0 0 10px 0; color:#ddd;">
+          <b>WebNet</b> is a browser-native interactive computer network simulator powered by high-performance <b>WebAssembly (C++)</b> and an SVG dynamic topology canvas. It allows you to construct network topologies, observe packet movements in real time, and understand fundamental networking protocols.
+        </p>
+        <div style="background:#1c222e; border:1px solid #323d4e; border-radius:4px; padding:10px 12px; margin-bottom:12px;">
+          <div style="color:#7090c8; font-weight:600; font-size:11px; margin-bottom:6px; text-transform:uppercase;">Network Protocol Stack:</div>
+          <ul style="margin:0; padding-left:18px; color:#bbb;">
+            <li><b>Layer 1 (Physical):</b> Cable connections with port-to-port mapping.</li>
+            <li><b>Layer 2 (Data Link):</b> Ethernet frames, dynamic MAC address learning tables for switches, and ARP resolution (Request / Reply).</li>
+            <li><b>Layer 3 (Network):</b> Multi-interface subnet routing, <b>Static Routing between routers (LPM & Next-Hop forwarding)</b>, full <b>4-Step DHCP (DORA)</b> leasing, ICMP Echo Ping, TTL-limited Traceroute, and Router IP Firewall blacklist.</li>
+            <li><b>Application Layer:</b> Server DNS resolution database (domain name to IP resolution).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div style="margin-bottom:18px;">
+        <h3 style="color:#4ec9b0; font-size:15px; margin:0 0 8px 0; display:flex; align-items:center; gap:6px;">
+          <span>🛠</span> How to Use the Application
+        </h3>
+        <ol style="margin:0; padding-left:18px; color:#bbb;">
+          <li style="margin-bottom:8px;">
+            <b>Placing Devices:</b> Click or drag any device from the left <i>Network Components</i> palette (<span style="color:#60b4ff;">PC</span>, <span style="color:#40c060;">Switch</span>, <span style="color:#e08040;">Router</span>, <span style="color:#c060ff;">Server</span>) onto the canvas.
+          </li>
+          <li style="margin-bottom:8px;">
+            <b>Connecting Cables:</b> Click <code>⟵ Cable</code> (or press <code>C</code>). Click the first device, then the second device, and select port numbers in the pop-up dialog.
+          </li>
+          <li style="margin-bottom:8px;">
+            <b>Configuring Router Interfaces:</b> Click a router to inspect it. Specify a port, subnet IP (e.g., <code>192.168.1.254</code>), and click <code>⚡ Auto-Generate</code> to derive a unique port MAC address (<code>base_mac + port + 1</code>). Click <b>Set Interface</b>.
+            <b>Configuring Router Subnets & Interfaces:</b> Click a router to inspect it. View all active subnets in <i>Subnets & Interfaces</i>. To add a new subnet, specify a port, gateway IP (e.g., <code>192.168.1.254</code>, <code>192.168.2.254</code>), and click <code>⚡ Auto-Generate</code> for MAC. Click <b>Set / Add Interface</b>.
+          </li>
+          <li style="margin-bottom:8px;">
+            <b>Static Routing Between Routers:</b> Connect two routers with a cable. Configure transit IPs on connecting ports (e.g., <code>10.0.0.1</code> on Router-1 and <code>10.0.0.2</code> on Router-2). In Router-1 Inspector, under <i>Static Routes</i>, specify the remote subnet (e.g., <code>192.168.2.0</code>, netmask <code>255.255.255.0</code>, Next-Hop <code>10.0.0.2</code>) and click <b>Add Static Route</b>. Configure the return route on Router-2 (<code>192.168.1.0</code> via <code>10.0.0.1</code>).
+            <b>Inter-Subnet Routing on a Single Router:</b> A single router can interconnect multiple subnets simultaneously without requiring any manual routes! Simply configure multiple ports on the same router (e.g., Port 0 = <code>192.168.1.254</code>, Port 1 = <code>192.168.2.254</code>). Connect each port to its respective switch or hosts. Traffic between the subnets is automatically routed by the router's directly connected route table!
+          </li>
+          <li style="margin-bottom:8px;">
+            <b>Static Routing Between Multiple Routers:</b> Connect two routers with a cable. Configure transit IPs on connecting ports (e.g., <code>10.0.0.1</code> on Router-1 and <code>10.0.0.2</code> on Router-2). In Router-1 Inspector, under <i>Static Routes</i>, specify the remote subnet (e.g., <code>192.168.2.0</code>, netmask <code>255.255.255.0</code>, Next-Hop <code>10.0.0.2</code>) and click <b>Add Static Route</b>. Configure the return route on Router-2 (<code>192.168.1.0</code> via <code>10.0.0.1</code>).
+          </li>
+          <li style="margin-bottom:8px;">
+            <b>Automatic IP Allocation (DHCP DORA):</b> Click the <code>⚡ DHCP</code> button in the toolbar. The simulator executes and animates all 4 standard steps in sequence:
+            <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:6px; margin:6px 0 8px;">
+              <div style="background:#13283f; border-left:3px solid #2196F3; padding:5px 8px; font-size:11px;">
+                <b style="color:#60b4ff;">1. Discover (D):</b> Host broadcasts request for IP.
+              </div>
+              <div style="background:#0e2f38; border-left:3px solid #00BCD4; padding:5px 8px; font-size:11px;">
+                <b style="color:#00BCD4;">2. Offer (O):</b> Router offers candidate subnet IP.
+              </div>
+              <div style="background:#3b240e; border-left:3px solid #FF9800; padding:5px 8px; font-size:11px;">
+                <b style="color:#FF9800;">3. Request (R):</b> Host requests offered lease.
+              </div>
+              <div style="background:#14341e; border-left:3px solid #4CAF50; padding:5px 8px; font-size:11px;">
+                <b style="color:#4CAF50;">4. ACK (A):</b> Router commits lease & sets gateway ARP.
+              </div>
+            </div>
+          </li>
+          <li style="margin-bottom:8px;">
+            <b>Testing Network Reachability:</b> Select a PC to open its Inspector:
+            <ul style="margin:4px 0 0 16px;">
+              <li><b>Ping:</b> Tests end-to-end ICMP connectivity across multiple routers (runs ARP resolution first if needed).</li>
+              <li><b>Traceroute:</b> Discovers multi-hop routing paths hop-by-hop through all gateways.</li>
+              <li><b>DNS:</b> Queries the Server for domain name resolution, followed by Ping.</li>
+            </ul>
+          </li>
+          <li style="margin-bottom:8px;">
+            <b>Sharing & Schemas:</b>
+            <ul style="margin:4px 0 0 16px;">
+              <li><code>📤 Export</code>: Generates a reproducible <code>.txt</code> command script of your topology (including static routes) with custom author signature.</li>
+              <li><code>📥 Import</code>: Load a <code>.txt</code> file via Drag & Drop or paste commands with strict syntax validation.</li>
+            </ul>
+          </li>
+          <li style="margin-bottom:8px;">
+            <b>Toolbar Buttons:</b>
+            <ul style="margin:4px 0 0 16px;">
+              <li><code>🔗 Links</code>: Displays the active connection map in the console.</li>
+              <li><code>🌐 Servers</code>: Shows active DNS servers and their registered domains.</li>
+              <li><code>📄 Actions Log</code> / <code>📄 Network Log</code>: Download diagnostic log files.</li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+
+      <div>
+        <h3 style="color:#dcdcaa; font-size:14px; margin:0 0 6px 0;">⌨️ Keyboard Shortcuts</h3>
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; font-size:11px;">
+          <div style="background:#1c222e; padding:5px 8px; border-radius:3px;"><code>S</code> — Select / Move tool</div>
+          <div style="background:#1c222e; padding:5px 8px; border-radius:3px;"><code>C</code> — Cable connection tool</div>
+          <div style="background:#1c222e; padding:5px 8px; border-radius:3px;"><code>Del</code> — Delete selected item</div>
+          <div style="background:#1c222e; padding:5px 8px; border-radius:3px;"><code>Esc</code> — Deselect / Cancel</div>
+          <div style="background:#1c222e; padding:5px 8px; border-radius:3px;"><code>Enter</code> — Focus CLI prompt</div>
+          <div style="background:#1c222e; padding:5px 8px; border-radius:3px;"><code>help</code> — Print CLI commands</div>
+        </div>
+      </div>
+    `;
+
+    const helpContentUa = `
+      <div style="margin-bottom:18px;">
+        <h3 style="color:#60b4ff; font-size:15px; margin:0 0 8px 0; display:flex; align-items:center; gap:6px;">
+          <span>🌐</span> Про проєкт WebNet
+        </h3>
+        <p style="margin:0 0 10px 0; color:#ddd;">
+          <b>WebNet</b> — це повноцінний інтерактивний симулятор комп'ютерних мереж, який працює безпосередньо у браузері на базі високоефективного рушія <b>WebAssembly (C++)</b> та динамічного SVG-полотна. Проєкт створено для вивчення архітектури мереж, дослідження проходження пакетів і глибокого розуміння мережевих протоколів.
+        </p>
+        <div style="background:#1c222e; border:1px solid #323d4e; border-radius:4px; padding:10px 12px; margin-bottom:12px;">
+          <div style="color:#7090c8; font-weight:600; font-size:11px; margin-bottom:6px; text-transform:uppercase;">Симуляція рівнів мережі:</div>
+          <ul style="margin:0; padding-left:18px; color:#bbb;">
+            <li><b>Рівень 1 (Фізичний):</b> Кабельні з'єднання з прив'язкою до конкретних портів пристроїв.</li>
+            <li><b>Рівень 2 (Канальний):</b> Ethernet-кадри з 48-бітними MAC-адресами, динамічні таблиці комутації комутаторів (Switch), протокол ARP (Request / Reply).</li>
+            <li><b>Рівень 3 (Мережевий):</b> Маршрутизація між підмережами, <b>статична маршрутизація між роутерами (LPM та Next-Hop)</b>, повноцінний <b>4-кроковий DHCP (DORA)</b>, тестування ICMP Echo Ping, трасування Traceroute з контролем TTL та Firewall (блокування IP-адрес на роутері).</li>
+            <li><b>Прикладний рівень:</b> DNS-сервер із базою прив'язки доменних імен до IP-адрес.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div style="margin-bottom:18px;">
+        <h3 style="color:#4ec9b0; font-size:15px; margin:0 0 8px 0; display:flex; align-items:center; gap:6px;">
+          <span>🛠</span> Як користуватися застосунком
+        </h3>
+        <ol style="margin:0; padding-left:18px; color:#bbb;">
+          <li style="margin-bottom:8px;">
+            <b>Розміщення пристроїв:</b> Перетягніть або клікніть будь-який пристрій на лівій панелі <i>Network Components</i> (<span style="color:#60b4ff;">PC</span>, <span style="color:#40c060;">Switch</span>, <span style="color:#e08040;">Router</span>, <span style="color:#c060ff;">Server</span>) та розмістіть його на полотні.
+          </li>
+          <li style="margin-bottom:8px;">
+            <b>З'єднання кабелем:</b> Оберіть інструмент <code>⟵ Cable</code> (або натисніть <code>C</code>). Клікніть на перший пристрій, потім на другий і в діалоговому вікні підтвердіть номери портів.
+          </li>
+          <li style="margin-bottom:8px;">
+            <b>Налаштування роутера:</b> Клікніть на роутер для відкриття інспектора. Вкажіть номер порту, IP-адресу підмережі (наприклад, <code>192.168.1.254</code>) та натисніть <code>⚡ Auto-Generate</code> для автоматичної генерації MAC-адреси порту (<code>base_mac + port + 1</code>). Натисніть <b>Set Interface</b>.
+          </li>
+          <li style="margin-bottom:8px;">
+            <b>Статична маршрутизація між роутерами:</b> З'єднайте два роутери кабелем. Налаштуйте IP-адреси з'єднувальних портів (наприклад, <code>10.0.0.1</code> на Router-1 та <code>10.0.0.2</code> на Router-2). В інспекторі Router-1 у розділі <i>Static Routes</i> вкажіть віддалену підмережу (Destination: <code>192.168.2.0</code>, Netmask: <code>255.255.255.0</code>, Next-Hop Gateway: <code>10.0.0.2</code>) та натисніть <b>Add Static Route</b>. Аналогічно налаштуйте зворотний маршрут на Router-2 (<code>192.168.1.0</code> через <code>10.0.0.1</code>).
+          </li>
+          <li style="margin-bottom:8px;">
+            <b>Автоматичне отримання IP (DHCP DORA):</b> Натисніть кнопку <code>⚡ DHCP</code> на панелі інструментів. Симулятор послідовно виконає та візуалізує всі 4 етапи:
+            <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:6px; margin:6px 0 8px;">
+              <div style="background:#13283f; border-left:3px solid #2196F3; padding:5px 8px; font-size:11px;">
+                <b style="color:#60b4ff;">1. Discover (D):</b> Комп'ютер розсилає широкомовний пошук DHCP.
+              </div>
+              <div style="background:#0e2f38; border-left:3px solid #00BCD4; padding:5px 8px; font-size:11px;">
+                <b style="color:#00BCD4;">2. Offer (O):</b> Роутер пропонує кандидатуру IP-адреси.
+              </div>
+              <div style="background:#3b240e; border-left:3px solid #FF9800; padding:5px 8px; font-size:11px;">
+                <b style="color:#FF9800;">3. Request (R):</b> Комп'ютер запитує оренду запропонованого IP.
+              </div>
+              <div style="background:#14341e; border-left:3px solid #4CAF50; padding:5px 8px; font-size:11px;">
+                <b style="color:#4CAF50;">4. ACK (A):</b> Роутер підтверджує оренду; хост фіксує IP та шлюз.
+              </div>
+            </div>
+          </li>
+          <li style="margin-bottom:8px;">
+            <b>Тестування зв'язку:</b> Виберіть PC в інспекторі:
+            <ul style="margin:4px 0 0 16px;">
+              <li><b>Ping:</b> Перевіряє доступність вузла через ICMP між різними роутерами (за потреби автоматично резолвить ARP).</li>
+              <li><b>Traceroute:</b> Відображає послідовний маршрут проходження пакетів через усі проміжні шлюзи.</li>
+              <li><b>DNS:</b> Запитує IP у сервера за доменним ім'ям і виконує перевірку зв'язку.</li>
+            </ul>
+          </li>
+          <li style="margin-bottom:8px;">
+            <b>Експорт та імпорт схем:</b>
+            <ul style="margin:4px 0 0 16px;">
+              <li><code>📤 Export</code>: Створює файл <code>.txt</code> із точним переліком команд вашої топології (включаючи статичні маршрути) та підписом автора.</li>
+              <li><code>📥 Import</code>: Завантажує схему з файлу <code>.txt</code> (Drag & Drop) або тексту зі строгою валідацією команд.</li>
+            </ul>
+          </li>
+          <li style="margin-bottom:8px;">
+            <b>Допоміжні інструменти:</b>
+            <ul style="margin:4px 0 0 16px;">
+              <li><code>🔗 Links</code>: Виводить у консоль детальну таблицю з'єднань між портами.</li>
+              <li><code>🌐 Servers</code>: Показує активні сервери та їхні домени.</li>
+              <li><code>📄 Actions Log</code> / <code>📄 Network Log</code>: Завантаження файлів журналів дій користувача та мережевих подій.</li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+
+      <div>
+        <h3 style="color:#dcdcaa; font-size:14px; margin:0 0 6px 0;">⌨️ Гарячі клавіші</h3>
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; font-size:11px;">
+          <div style="background:#1c222e; padding:5px 8px; border-radius:3px;"><code>S</code> — Вибір / Переміщення</div>
+          <div style="background:#1c222e; padding:5px 8px; border-radius:3px;"><code>C</code> — Інструмент Кабель</div>
+          <div style="background:#1c222e; padding:5px 8px; border-radius:3px;"><code>Del</code> — Видалити вибране</div>
+          <div style="background:#1c222e; padding:5px 8px; border-radius:3px;"><code>Esc</code> — Скасувати вибір</div>
+          <div style="background:#1c222e; padding:5px 8px; border-radius:3px;"><code>Enter</code> — Фокус на консоль</div>
+          <div style="background:#1c222e; padding:5px 8px; border-radius:3px;"><code>help</code> — Довідка команд у консолі</div>
+        </div>
+      </div>
+    `;
+
+    let currentHelpLang = 'en';
+
+    function setHelpLanguage(lang) {
+      currentHelpLang = lang;
+      const btnEn = document.getElementById('helpLangEn');
+      const btnUa = document.getElementById('helpLangUa');
+      const titleEl = document.getElementById('helpModalTitle');
+      const bodyEl = document.getElementById('helpModalBody');
+      const closeBtn = document.getElementById('helpCloseBtn');
+
+      if (lang === 'ua') {
+        if (btnUa) { btnUa.style.background = '#007acc'; btnUa.style.color = '#fff'; }
+        if (btnEn) { btnEn.style.background = 'transparent'; btnEn.style.color = '#888'; }
+        if (titleEl) titleEl.textContent = 'WebNet — Про проєкт та Інструкція користувача';
+        if (bodyEl) bodyEl.innerHTML = helpContentUa;
+        if (closeBtn) closeBtn.textContent = 'Закрити';
+      } else {
+        if (btnEn) { btnEn.style.background = '#007acc'; btnEn.style.color = '#fff'; }
+        if (btnUa) { btnUa.style.background = 'transparent'; btnUa.style.color = '#888'; }
+        if (titleEl) titleEl.textContent = 'WebNet — Project Overview & User Guide';
+        if (bodyEl) bodyEl.innerHTML = helpContentEn;
+        if (closeBtn) closeBtn.textContent = 'Close';
+      }
+    }
+
+    function openHelpModal() {
+      setHelpLanguage(currentHelpLang);
+      document.getElementById('helpModal').classList.add('open');
+    }
+
+    function closeHelpModal() {
+      document.getElementById('helpModal').classList.remove('open');
     }
 
     function openExportModal() {
@@ -1928,13 +1700,13 @@
           knownDevices.add(name);
           parsedCommands.push({ lineNum, line, type: 'create_server', name, domain });
         } else if (cmd === 'set_router_ip') {
-          if (tokens.length !== 5) {
-            return { ok: false, error: `Line ${lineNum}: Invalid set_router_ip format. Expected: set_router_ip <router> <port> <IP> <MAC>` };
+          if (tokens.length !== 4 && tokens.length !== 5) {
+            return { ok: false, error: `Line ${lineNum}: Invalid set_router_ip format. Expected: set_router_ip <router> <port> <IP> [MAC]` };
           }
           const [_, rName, port, ip, mac] = tokens;
           if (!/^\d+$/.test(port)) return { ok: false, error: `Line ${lineNum}: Port number must be an integer` };
           if (!isValidIp(ip)) return { ok: false, error: `Line ${lineNum}: Invalid interface IP '${ip}'` };
-          if (!isValidMac(mac)) return { ok: false, error: `Line ${lineNum}: Invalid interface MAC '${mac}'` };
+          if (mac && !isValidMac(mac)) return { ok: false, error: `Line ${lineNum}: Invalid interface MAC '${mac}'` };
           parsedCommands.push({ lineNum, line, type: 'set_router_ip' });
         } else if (cmd === 'connect') {
           if (tokens.length !== 5) {
@@ -1955,6 +1727,21 @@
             return { ok: false, error: `Line ${lineNum}: Invalid IP address to block '${tokens[2]}'` };
           }
           parsedCommands.push({ lineNum, line, type: 'fw' });
+        } else if (cmd === 'add_route') {
+          if (tokens.length !== 4 && tokens.length !== 5 && tokens.length !== 6) {
+            return { ok: false, error: `Line ${lineNum}: Invalid add_route format. Expected: add_route <router> <dest_net> <netmask> <next_hop> [port]` };
+          }
+          parsedCommands.push({ lineNum, line, type: 'add_route' });
+        } else if (cmd === 'del_route' || cmd === 'delete_route') {
+          if (tokens.length !== 3) {
+            return { ok: false, error: `Line ${lineNum}: Invalid del_route format. Expected: del_route <router> <dest_net>` };
+          }
+          parsedCommands.push({ lineNum, line, type: 'del_route' });
+        } else if (cmd === 'del_router_ip' || cmd === 'delete_router_ip') {
+          if (tokens.length !== 3) {
+            return { ok: false, error: `Line ${lineNum}: Invalid del_router_ip format. Expected: del_router_ip <router> <port>` };
+          }
+          parsedCommands.push({ lineNum, line, type: 'del_router_ip' });
         } else {
           return { ok: false, error: `Line ${lineNum}: Unsupported or unknown command: "${line}"` };
         }
@@ -1969,6 +1756,9 @@
         for (const lk of cs.links) document.getElementById(lk.id)?.remove();
         cs.devices = {};
         cs.links = [];
+        cs.routerRoutes = {};
+        cs.routerBlocked = {};
+        cs.routerInterfaces = {};
         Object.keys(usedPorts).forEach(k => delete usedPorts[k]);
         Module.runCommand('clear_network');
       }
@@ -2009,12 +1799,52 @@
           markPort(item.d2, item.p2);
           addLink(item.d1, item.p1, item.d2, item.p2);
         } else if (item.type === 'set_router_ip') {
-          const parts = item.line.split(/\s+/);
-          const rName = parts[1], rPort = +parts[2], rIp = parts[3], rMac = parts[4];
+          let runLine = item.line;
+          const parts = runLine.split(/\s+/);
+          let rMac = parts[4];
+          if (!rMac) {
+            rMac = generateRouterPortMac(parts[1], parts[2]);
+            runLine = `${runLine} ${rMac}`;
+          }
+          const rName = parts[1], rPort = +parts[2], rIp = parts[3];
+          Module.runCommand(runLine);
           if (!cs.routerInterfaces) cs.routerInterfaces = {};
           if (!cs.routerInterfaces[rName]) cs.routerInterfaces[rName] = [];
           cs.routerInterfaces[rName] = cs.routerInterfaces[rName].filter(i => i.port !== rPort);
           cs.routerInterfaces[rName].push({ port: rPort, ip: rIp, mac: rMac });
+        } else if (item.type === 'add_route') {
+          const parts = item.line.split(/\s+/);
+          const rName = parts[1];
+          let dest = '', mask = '255.255.255.0', gw = '';
+          if (parts[2] && parts[2].includes('/')) {
+            const sp = parts[2].split('/');
+            dest = sp[0];
+            const pfx = parseInt(sp[1], 10);
+            mask = pfx === 8 ? '255.0.0.0' : (pfx === 16 ? '255.255.0.0' : '255.255.255.0');
+            gw = parts[3];
+          } else if (parts.length >= 5) {
+            dest = parts[2];
+            mask = parts[3];
+            gw = parts[4];
+          }
+          if (rName && dest && gw) {
+            if (!cs.routerRoutes) cs.routerRoutes = {};
+            if (!cs.routerRoutes[rName]) cs.routerRoutes[rName] = [];
+            cs.routerRoutes[rName] = cs.routerRoutes[rName].filter(x => x.dest !== dest);
+            cs.routerRoutes[rName].push({ dest, mask, nextHop: gw });
+          }
+        } else if (item.type === 'del_route') {
+          const parts = item.line.split(/\s+/);
+          const rName = parts[1], dest = parts[2];
+          if (rName && dest && cs.routerRoutes && cs.routerRoutes[rName]) {
+            cs.routerRoutes[rName] = cs.routerRoutes[rName].filter(x => x.dest !== dest);
+          }
+        } else if (item.type === 'del_router_ip') {
+          const parts = item.line.split(/\s+/);
+          const rName = parts[1], rPort = parseInt(parts[2], 10);
+          if (cs.routerInterfaces && cs.routerInterfaces[rName]) {
+            cs.routerInterfaces[rName] = cs.routerInterfaces[rName].filter(i => i.port !== rPort);
+          }
         } else if (item.type === 'fw') {
           const parts = item.line.split(/\s+/);
           const rName = parts[0], act = parts[1].toLowerCase(), ip = parts[2];
@@ -2248,17 +2078,17 @@
     document.addEventListener('click', hideCtx);
 
     // ================================================================
-    // PACKET ANIMATION
+    // PACKET ANIMATION & DHCP DORA VISUALIZATION
     // ================================================================
     function parseHops(log) {
       const hops = [];
       for (const line of log.split('\n')) {
         let name = null;
-        // [Traceroute from NAME]
         let m = line.match(/^\[Traceroute from ([A-Za-z0-9\-_]+)\]/);
         if (m) name = m[1];
         if (!name) { m = line.match(/^\[Switch ([A-Za-z0-9\-_]+)\]/); if (m) name = m[1]; }
         if (!name) { m = line.match(/^\[Router ([A-Za-z0-9\-_]+)\]/); if (m) name = m[1]; }
+        if (!name) { m = line.match(/^\[Host ([A-Za-z0-9\-_]+)\]/); if (m) name = m[1]; }
         if (!name) { m = line.match(/^\[([A-Za-z0-9\-_]+)\]/); if (m) name = m[1]; }
         if (name && cs.devices[name]) {
           if (!hops.length || hops[hops.length - 1] !== name) hops.push(name);
@@ -2276,71 +2106,199 @@
       return 'default';
     }
 
+    function parseSimulationStages(simLog) {
+      if (!simLog) return [];
+
+      // Check if this log contains DHCP DORA steps
+      if (simLog.includes('[DHCP Step') || simLog.includes('DHCP DISCOVER') || simLog.includes('DHCP OFFER') || simLog.includes('DHCP REQUEST') || simLog.includes('DHCP ACK')) {
+        const stages = [];
+        let currentStage = null;
+
+        const lines = simLog.split('\n');
+        for (const line of lines) {
+          if (!line.trim()) continue;
+
+          let stepType = null;
+          let stepLabel = '';
+
+          if (line.includes('[DHCP Step 1]') || line.includes('DHCP DISCOVER')) {
+            stepType = 'dhcp_discover';
+            stepLabel = 'DHCP DISCOVER (1/4)';
+          } else if (line.includes('[DHCP Step 2]') || line.includes('DHCP OFFER')) {
+            stepType = 'dhcp_offer';
+            stepLabel = 'DHCP OFFER (2/4)';
+          } else if (line.includes('[DHCP Step 3]') || line.includes('DHCP REQUEST')) {
+            stepType = 'dhcp_request';
+            stepLabel = 'DHCP REQUEST (3/4)';
+          } else if (line.includes('[DHCP Step 4]') || line.includes('DHCP ACK')) {
+            stepType = 'dhcp_ack';
+            stepLabel = 'DHCP ACK (4/4)';
+          }
+
+          if (stepType) {
+            if (!currentStage || currentStage.type !== stepType) {
+              currentStage = { type: stepType, label: stepLabel, hops: [] };
+              stages.push(currentStage);
+            }
+          }
+
+          let name = null;
+          let m = line.match(/^\[Switch ([A-Za-z0-9\-_]+)\]/);
+          if (m) name = m[1];
+          if (!name) { m = line.match(/^\[Router ([A-Za-z0-9\-_]+)\]/); if (m) name = m[1]; }
+          if (!name) { m = line.match(/^\[Host ([A-Za-z0-9\-_]+)\]/); if (m) name = m[1]; }
+          if (!name) { m = line.match(/^\[([A-Za-z0-9\-_]+)\]/); if (m) name = m[1]; }
+
+          if (name && cs.devices[name] && currentStage) {
+            if (!currentStage.hops.length || currentStage.hops[currentStage.hops.length - 1] !== name) {
+              currentStage.hops.push(name);
+            }
+          }
+        }
+
+        const validStages = stages.filter(s => s.hops.length >= 2);
+        if (validStages.length > 0) return validStages;
+      }
+
+      // Default single-stage fallback (Ping, Traceroute, DNS, ARP, etc.)
+      const hops = parseHops(simLog);
+      const type = detectType(simLog);
+      if (hops.length >= 2) {
+        return [{ type, label: PKT_LABEL[type] || type.toUpperCase(), hops }];
+      }
+      return [];
+    }
+
+    function playAnimationStages(stages, onDone) {
+      if (!stages || !stages.length) { if (onDone) onDone(); return; }
+      let sIdx = 0;
+      function runNextStage() {
+        if (sIdx >= stages.length) {
+          syncIPs();
+          if (onDone) onDone();
+          return;
+        }
+        const stage = stages[sIdx++];
+        setStatus(`Visualizing: ${stage.label || stage.type}`);
+        animateOneDir(stage.hops, stage.type, stage.label, () => {
+          syncIPs();
+          setTimeout(runNextStage, 100);
+        });
+      }
+      runNextStage();
+    }
+
     function animateHops(hops, type, onDone) {
+      if (hops.length < 2) { if (onDone) onDone(); return; }
+      const lbl = PKT_LABEL[type] || type.toUpperCase();
+      animateOneDir(hops, type, lbl, () => {
+        if (type === 'icmp' || type === 'arp') {
+          const rev = [...hops].reverse();
+          const returnLabel = type === 'icmp' ? 'ICMP REPLY' : 'ARP REPLY';
+          setTimeout(() => animateOneDir(rev, type, returnLabel, onDone), 120);
+        } else {
+          if (onDone) onDone();
+        }
+      });
+    }
+
+    function animateOneDir(hops, type, label, onDone) {
       if (hops.length < 2) { if (onDone) onDone(); return; }
       let i = 0;
       function next() {
-        if (i >= hops.length - 1) {
-          if (type === 'icmp' || type === 'arp') {
-            // Animate return path
-            const rev = [...hops].reverse();
-            i = 0;
-            const lighter = type === 'icmp' ? 'icmp' : 'arp';
-            setTimeout(() => animateOneDir(rev, lighter, onDone), 150);
-          } else {
-            if (onDone) onDone();
-          }
-          return;
-        }
-        animatePkt(hops[i], hops[i + 1], type, () => { i++; setTimeout(next, 80); });
-      }
-      next();
-    }
-
-    function animateOneDir(hops, type, onDone) {
-      let i = 0;
-      function next() {
         if (i >= hops.length - 1) { if (onDone) onDone(); return; }
-        animatePkt(hops[i], hops[i + 1], type, () => { i++; setTimeout(next, 80); });
+        animatePkt(hops[i], hops[i + 1], type, label, () => {
+          i++;
+          setTimeout(next, 60);
+        });
       }
       next();
     }
 
-    function animatePkt(fromName, toName, type, onDone) {
+    function animatePkt(fromName, toName, type, customLabel, onDone) {
       const a = cs.devices[fromName], b = cs.devices[toName];
       if (!a || !b) { if (onDone) onDone(); return; }
 
+      const color = PKT_COLOR[type] || PKT_COLOR.default;
+      const badge = PKT_BADGE[type] || '●';
+      const labelText = customLabel || PKT_LABEL[type] || type.toUpperCase();
+
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+      // Outer glow circle
+      const glow = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      glow.setAttribute('r', '13');
+      glow.setAttribute('fill', color);
+      glow.setAttribute('opacity', '0.35');
+
+      // Main packet circle
       const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       circle.setAttribute('r', '9');
-      circle.setAttribute('fill', PKT_COLOR[type] || '#fff');
-      circle.setAttribute('cx', a.x); circle.setAttribute('cy', a.y);
-      circle.setAttribute('stroke', 'rgba(255,255,255,.5)');
+      circle.setAttribute('fill', color);
+      circle.setAttribute('stroke', '#ffffff');
       circle.setAttribute('stroke-width', '1.5');
 
-      // Label inside packet
+      // Badge letter
       const ptxt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
       ptxt.setAttribute('text-anchor', 'middle');
       ptxt.setAttribute('dominant-baseline', 'central');
-      ptxt.setAttribute('font-size', '7');
-      ptxt.setAttribute('fill', '#000');
+      ptxt.setAttribute('font-size', '8');
+      ptxt.setAttribute('font-weight', 'bold');
+      ptxt.setAttribute('fill', '#0e1420');
       ptxt.setAttribute('pointer-events', 'none');
-      ptxt.textContent = ({ dhcp: 'D', arp: 'A', icmp: 'P', dns: 'Q', blocked: '✕', traceroute: 'T' }[type]) || '●';
+      ptxt.textContent = badge;
 
-      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      // Floating badge pill above the packet
+      const pillG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      const pillWidth = Math.max(52, labelText.length * 5.8 + 10);
+      const pillHeight = 14;
+
+      const pillBg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      pillBg.setAttribute('x', -pillWidth / 2);
+      pillBg.setAttribute('y', -24);
+      pillBg.setAttribute('width', pillWidth);
+      pillBg.setAttribute('height', pillHeight);
+      pillBg.setAttribute('rx', '3');
+      pillBg.setAttribute('fill', 'rgba(18, 24, 34, 0.90)');
+      pillBg.setAttribute('stroke', color);
+      pillBg.setAttribute('stroke-width', '1');
+
+      const pillTxt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      pillTxt.setAttribute('x', '0');
+      pillTxt.setAttribute('y', -16.5);
+      pillTxt.setAttribute('text-anchor', 'middle');
+      pillTxt.setAttribute('dominant-baseline', 'central');
+      pillTxt.setAttribute('font-size', '7.5');
+      pillTxt.setAttribute('font-weight', 'bold');
+      pillTxt.setAttribute('fill', color);
+      pillTxt.setAttribute('pointer-events', 'none');
+      pillTxt.textContent = labelText;
+
+      pillG.appendChild(pillBg);
+      pillG.appendChild(pillTxt);
+
+      g.appendChild(glow);
       g.appendChild(circle);
       g.appendChild(ptxt);
+      g.appendChild(pillG);
       pktsG.appendChild(g);
 
-      const dur = 450; // ms per hop
+      const dur = 400; // ms per hop
       const start = performance.now();
       function anim(now) {
         const t = Math.min((now - start) / dur, 1);
-        const x = a.x + (b.x - a.x) * t;
-        const y = a.y + (b.y - a.y) * t;
-        circle.setAttribute('cx', x); circle.setAttribute('cy', y);
-        ptxt.setAttribute('x', x); ptxt.setAttribute('y', y);
-        if (t < 1) { requestAnimationFrame(anim); }
-        else { pktsG.removeChild(g); if (onDone) onDone(); }
+        const ease = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+        const x = a.x + (b.x - a.x) * ease;
+        const y = a.y + (b.y - a.y) * ease;
+
+        g.setAttribute('transform', `translate(${x},${y})`);
+
+        if (t < 1) {
+          requestAnimationFrame(anim);
+        } else {
+          if (g.parentNode) g.parentNode.removeChild(g);
+          if (onDone) onDone();
+        }
       }
       requestAnimationFrame(anim);
     }
@@ -2381,6 +2339,14 @@
         openImportModal();
         appendConsole('[CLI] Scheme import modal opened.');
         return;
+      }
+
+      // Auto-generate router port MAC if omitted: set_router_ip <router> <port> <ip>
+      const cmdParts = cmd.trim().split(/\s+/);
+      if (cmdParts[0] === 'set_router_ip' && cmdParts.length === 4) {
+        const autoMac = generateRouterPortMac(cmdParts[1], cmdParts[2]);
+        cmd = `${cmd} ${autoMac}`;
+        appendConsole(`[Auto-MAC] Automatically generated router port MAC: ${autoMac}`);
       }
 
       try {
@@ -2425,16 +2391,64 @@
         } else if (act === 'unblock' && cs.routerBlocked && cs.routerBlocked[rName]) {
           cs.routerBlocked[rName] = cs.routerBlocked[rName].filter(x => x !== ip);
         }
+      } else if (tokens[0] === 'add_route') {
+        const rName = tokens[1];
+        let dest = '', mask = '255.255.255.0', gw = '';
+        if (tokens[2] && tokens[2].includes('/')) {
+          const sp = tokens[2].split('/');
+          dest = sp[0];
+          const pfx = parseInt(sp[1], 10);
+          mask = pfx === 8 ? '255.0.0.0' : (pfx === 16 ? '255.255.0.0' : '255.255.255.0');
+          gw = tokens[3];
+        } else if (tokens.length >= 5) {
+          dest = tokens[2];
+          mask = tokens[3];
+          gw = tokens[4];
+        }
+        if (rName && dest && gw && !raw.includes('[Error]')) {
+          if (!cs.routerRoutes) cs.routerRoutes = {};
+          if (!cs.routerRoutes[rName]) cs.routerRoutes[rName] = [];
+          cs.routerRoutes[rName] = cs.routerRoutes[rName].filter(x => x.dest !== dest);
+          cs.routerRoutes[rName].push({ dest, mask, nextHop: gw });
+          if (selDev === rName) updateInspector(rName);
+        }
+      } else if (tokens[0] === 'del_route' || tokens[0] === 'delete_route') {
+        const rName = tokens[1], dest = tokens[2];
+        if (rName && dest && !raw.includes('[Error]')) {
+          if (cs.routerRoutes && cs.routerRoutes[rName]) {
+            cs.routerRoutes[rName] = cs.routerRoutes[rName].filter(x => x.dest !== dest);
+            if (selDev === rName) updateInspector(rName);
+          }
+        }
+      } else if (tokens[0] === 'del_router_ip' || tokens[0] === 'delete_router_ip') {
+        const rName = tokens[1], port = parseInt(tokens[2], 10);
+        if (rName && !isNaN(port) && !raw.includes('[Error]')) {
+          if (cs.routerInterfaces && cs.routerInterfaces[rName]) {
+            cs.routerInterfaces[rName] = cs.routerInterfaces[rName].filter(i => i.port !== port);
+            if (selDev === rName) updateInspector(rName);
+          }
+        }
       }
 
       // Trigger animation
       if (simLog) {
-        const hops = parseHops(simLog);
-        const type = detectType(simLog);
-        if (hops.length >= 2) animateHops(hops, type, null);
+        const stages = parseSimulationStages(simLog);
+        if (stages.length > 1) {
+          playAnimationStages(stages, () => {
+            syncIPs();
+            setStatus('Ready');
+          });
+        } else if (stages.length === 1) {
+          const st = stages[0];
+          setStatus(`Visualizing: ${st.label || st.type}`);
+          animateHops(st.hops, st.type, () => {
+            syncIPs();
+            setStatus('Ready');
+          });
+        }
 
-        // After DHCP/ping, sync IPs
-        setTimeout(syncIPs, 200);
+        // Periodic sync to ensure IP labels commit promptly
+        setTimeout(syncIPs, 300);
       }
 
       // Sync after any create/connect/delete/dhcp
@@ -2537,6 +2551,9 @@
       for (const name of Object.keys(cs.devices)) document.getElementById('dev-' + name)?.remove();
       for (const lk of cs.links) document.getElementById(lk.id)?.remove();
       cs.devices = {}; cs.links = [];
+      cs.routerRoutes = {};
+      cs.routerBlocked = {};
+      cs.routerInterfaces = {};
       Object.keys(usedPorts).forEach(k => delete usedPorts[k]);
       selectDev(null);
       updateCounters(); updateHint();
